@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MuniResearchPortal - Local Government Companion</title>
+    <style>
+        :root {
+            --primary: #2b579a;
+            --secondary: #5b9bd5;
+            --bg-light: #f3f2f1;
+            --border: #d0d0d0;
+            --text-main: #323130;
+            --text-sub: #605e5c;
+            --alert: #d13438;
+            --excel-green: #217346;
+        }
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #faf9f8; height: 100vh; display: flex; overflow: hidden; color: var(--text-main); user-select: none; font-size: 12px; }
+        
+        #leftPane { width: 280px; border-right: 1px solid var(--border); background: white; display: flex; flex-direction: column; z-index: 10; box-shadow: 2px 0 5px rgba(0,0,0,0.02); }
+        .pane-header { background: var(--primary); color: white; padding: 10px 15px; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 10px; letter-spacing: 0.3px; }
+        .tool-section { padding: 12px; border-bottom: 1px solid var(--border); }
+        .tool-title { font-size: 10px; font-weight: 700; color: var(--text-sub); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+        .nav-btn-side { width: 100%; padding: 6px 10px; background: transparent; color: var(--text-main); border: 1px solid transparent; cursor: pointer; font-weight: 500; text-align: left; transition: all 0.1s; margin-bottom: 1px; border-radius: 2px; font-size: 12px; }
+        .nav-btn-side:hover { background: #f3f2f1; }
+        .nav-btn-side.active { background: #eff6fc; border-left: 3px solid var(--primary); color: var(--primary); font-weight: 600; }
+        
+        #pdfReaderArea { flex: 1; display: flex; flex-direction: column; padding: 10px; background: #fafafa; overflow-y: auto; }
+        .drop-zone-small { border: 1px dashed var(--secondary); border-radius: 2px; padding: 10px; text-align: center; background: white; cursor: pointer; margin-bottom: 8px; font-size: 11px; color: var(--text-sub); }
+        .drop-zone-small:hover { background: #f0f8ff; border-color: var(--primary); }
+        #extractedText { width: 100%; height: 100%; border: 1px solid var(--border); padding: 8px; font-family: 'Consolas', monospace; font-size: 10px; resize: none; background: white; box-sizing: border-box; color: #444; }
+
+        #rightPane { flex: 1; display: flex; flex-direction: column; background: #fff; position: relative; }
+        .top-bar { height: 35px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 15px; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+        .breadcrumb { color: var(--text-sub); font-size: 11px; font-weight: 500; }
+        .user-info { font-size: 11px; color: var(--text-sub); display: flex; align-items: center; gap: 10px; }
+        
+        .view-container { display: none; flex: 1; overflow: hidden; position: relative; background: #fff; }
+        .view-container.active { display: block; }
+        
+        #resourceFrame { width: 100%; height: 100%; border: none; background: #000; }
+        
+        /* Data Mode Overlay - NO BACKGROUND */
+        #dataModeOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 60;
+            display: none;
+            flex-direction: column;
+            pointer-events: none;
+        }
+
+        .sheet-header {
+            height: 40px;
+            background: rgba(33, 115, 70, 0.9);
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            font-weight: 600;
+            font-size: 13px;
+            pointer-events: auto;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .sheet-title-input { background: transparent; border: none; color: white; font-weight: 600; font-size: 13px; width: 100%; outline: none; }
+        
+        .sheet-grid-container { flex: 1; position: relative; overflow: hidden; background: transparent; }
+
+        .grid-lines {
+            position: absolute;
+            top: 25px;
+            left: 40px;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(208, 208, 208, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(208, 208, 208, 0.5) 1px, transparent 1px);
+            background-size: 100px 20px;
+            background-position: -1px -1px;
+            pointer-events: none;
+        }
+
+        .col-headers {
+            position: absolute;
+            top: 0;
+            left: 40px;
+            right: 0;
+            height: 25px;
+            background: rgba(243, 242, 241, 0.9);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            pointer-events: none;
+        }
+        .col-header { width: 100px; border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-sub); font-weight: 600; }
+
+        .row-headers {
+            position: absolute;
+            top: 25px;
+            left: 0;
+            bottom: 0;
+            width: 40px;
+            background: rgba(243, 242, 241, 0.9);
+            border-right: 1px solid var(--border);
+            pointer-events: none;
+        }
+        .row-header { height: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-sub); font-weight: 600; }
+
+        .corner-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 25px;
+            background: rgba(243, 242, 241, 0.9);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            pointer-events: none;
+        }
+
+        .module-content { padding: 20px; max-width: 800px; margin: 0 auto; overflow-y: auto; height: 100%; box-sizing: border-box; }
+        h3 { font-size: 14px; color: var(--primary); margin-top: 0; margin-bottom: 12px; font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        label { display: block; font-size: 11px; font-weight: 600; color: var(--text-main); margin-bottom: 4px; }
+        input, textarea, select { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 2px; font-size: 11px; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; transition: border 0.2s; }
+        input:focus, textarea:focus { border-color: var(--primary); outline: none; }
+        textarea { font-family: 'Consolas', monospace; resize: vertical; min-height: 120px; background: #fafafa; }
+        
+        .action-btn { background: var(--primary); color: white; border: none; padding: 5px 12px; border-radius: 2px; font-size: 11px; cursor: pointer; margin-right: 5px; transition: background 0.2s; }
+        .action-btn:hover { background: #1e3f6f; }
+        .secondary-btn { background: white; border: 1px solid var(--border); color: var(--text-main); }
+        .secondary-btn:hover { background: #f3f2f1; }
+        
+        .access-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            background: white;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .toggle-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .check-icon { width: 16px; height: 16px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 10px; color: transparent; transition: all 0.2s; }
+        input[type="checkbox"] { display: none; }
+        input[type="checkbox"]:checked + .check-icon { background: var(--primary); border-color: var(--primary); color: white; }
+        input[type="checkbox"]:checked + .check-icon::after { content: "✓"; }
+
+        .link-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #f3f2f1; margin-bottom: 4px; border: 1px solid transparent; cursor: pointer; font-size: 11px; }
+        .link-item:hover { background: #e1dfdd; border-color: var(--border); }
+        .link-url { color: var(--primary); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%; }
+        .link-delete { color: var(--alert); cursor: pointer; font-weight: bold; padding: 0 4px; }
+
+        #panicView { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 200; display: none; padding: 30px; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        .gov-header { border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px; }
+        .gov-title { color: var(--primary); font-size: 18px; font-weight: 600; }
+        .gov-subtitle { color: var(--text-sub); font-size: 12px; }
+        .search-result { margin-bottom: 15px; }
+        .result-title { color: #1a0dab; font-size: 13px; text-decoration: underline; cursor: pointer; }
+        .result-url { color: #006621; font-size: 11px; margin-bottom: 2px; }
+        .result-snippet { color: var(--text-sub); font-size: 11px; line-height: 1.4; }
+
+        .status-bar { height: 22px; background: var(--primary); color: white; display: flex; align-items: center; padding: 0 10px; font-size: 11px; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<div id="leftPane">
+    <div class="pane-header"><span>🏛️ MUNI RESEARCH PORTAL</span></div>
+    <div class="tool-section">
+        <div class="tool-title">Modules</div>
+        <button class="nav-btn-side active" onclick="switchView('resource')">Policy Review</button>
+        <button class="nav-btn-side" onclick="switchView('converter')">Document Archive</button>
+        <button class="nav-btn-side" onclick="switchView('snippets')">Compliance Vault</button>
+        <button class="nav-btn-side" onclick="switchView('notes')">Meeting Agenda</button>
+        <button class="nav-btn-side" onclick="switchView('links')">Resource Directory</button>
+    </div>
+    <div id="pdfReaderArea">
+        <div class="tool-title">Text Analysis Utility</div>
+        <div class="drop-zone-small" id="pdfDropZone">Drop PDF for Extraction<input type="file" id="pdfInput" accept=".pdf" style="display: none;"></div>
+        <textarea id="extractedText" placeholder="Extracted text will appear here..."></textarea>
+    </div>
+</div>
+
+<div id="rightPane">
+    <div class="top-bar">
+        <div class="breadcrumb">Home > Research > Active Session</div>
+        <div class="user-info"><span>User: Civil Servant</span><span>|</span><span>Dept: Planning & Zoning</span></div>
+    </div>
+
+    <div id="resource" class="view-container active" style="position:relative;">
+        <div class="access-controls">
+            <label class="toggle-row"><input type="checkbox" id="highContrast" onchange="toggleContrast()"><div class="check-icon"></div><span>High Contrast</span></label>
+            <label class="toggle-row"><input type="checkbox" id="dataMode" onchange="toggleDataMode()"><div class="check-icon"></div><span>Data Mode</span></label>
+            <label class="toggle-row"><input type="checkbox" id="grayscale" onchange="toggleGrayscale()"><div class="check-icon"></div><span>Grayscale</span></label>
+        </div>
+        
+        <div id="dataModeOverlay">
+            <div class="sheet-header"><input type="text" class="sheet-title-input" value="Dataset: Q3_Fiscal_Review.xlsx" placeholder="Enter Dataset Name"></div>
+            <div class="sheet-grid-container">
+                <div class="corner-box"></div>
+                <div class="col-headers" id="colHeaders"></div>
+                <div class="row-headers" id="rowHeaders"></div>
+                <div class="grid-lines"></div>
+            </div>
+        </div>
+
+        <iframe id="resourceFrame" src="about:blank"></iframe>
+    </div>
+
+    <div id="converter" class="view-container">
+        <div class="module-content">
+            <h3>Document Archival Tool</h3>
+            <p style="font-size: 11px; color: var(--text-sub); margin-bottom: 15px;">Convert local documents to base64 for secure archival storage.</p>
+            <div class="drop-zone-small" id="dropZone" style="padding: 20px;"><p style="margin:0; color:var(--text-sub); font-size:11px;">Drop File Here</p><input type="file" id="fileInput" style="display: none;"></div>
+            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                <div style="flex:2;"><label>Archive Identifier</label><input type="text" id="downloadFilename" placeholder="case_file_2026.dat"></div>
+                <button class="action-btn secondary-btn" onclick="randomizeName()" style="margin:0; height:28px; margin-top:20px;" title="Generate ID">🎲</button>
+            </div>
+            <label>Resource Alias / Label</label>
+            <input type="text" id="resourceAlias" placeholder="e.g., Q3_Budget_Summary.txt" style="margin-bottom: 5px;">
+            <textarea id="convertedData" placeholder="Encoded data..."></textarea>
+            <div style="margin-top: 10px;">
+                <button class="action-btn" onclick="copyToClipboard()">Copy to Clipboard</button>
+                <button class="action-btn secondary-btn" onclick="downloadFile()">Export Record</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="snippets" class="view-container">
+        <div class="module-content">
+            <h3>Secure Compliance Vault</h3>
+            
+            <!-- Session Manager -->
+            <div style="background: #f3f2f1; padding: 10px; border: 1px solid var(--border); margin-bottom: 15px;">
+                <div class="tool-title" style="margin-bottom: 5px;">Session Persistence (Portable)</div>
+                <p style="font-size: 10px; color: var(--text-sub); margin: 0 0 8px 0;">Exports LocalStorage & Cookies to JSON. Wipes clean in Incognito.</p>
+                <button class="action-btn" onclick="exportSession()">💾 Export Session</button>
+                <button class="action-btn secondary-btn" onclick="document.getElementById('sessionImport').click()">📂 Import Session</button>
+                <input type="file" id="sessionImport" style="display: none;" accept=".json" onchange="importSession(this)">
+            </div>
+
+            <label>API Key (GitHub PAT)</label><input type="password" id="gistToken" placeholder="ghp_...">
+            <label>Import Reference ID</label>
+            <div style="display:flex; gap:5px; margin-bottom:10px;">
+                <input type="text" id="gistImportId" placeholder="Gist ID" style="margin:0;">
+                <button class="action-btn secondary-btn" onclick="importGist()" style="margin:0;">Fetch</button>
+            </div>
+            <label>Payload Buffer</label><textarea id="snippetData" placeholder="Paste encoded data here..."></textarea>
+            <button class="action-btn" onclick="uploadSnippet()">Commit to Vault</button>
+            <p id="snippetStatus" style="font-size: 11px; margin-top: 10px; color: #107c10;"></p>
+        </div>
+    </div>
+
+    <div id="notes" class="view-container">
+        <div class="module-content">
+            <h3>Meeting Agenda & Notes</h3>
+            <textarea id="personalNotes" placeholder="Enter agenda items or meeting notes here... auto-saved locally." style="min-height: 400px;"></textarea>
+        </div>
+    </div>
+
+    <div id="links" class="view-container">
+        <div class="module-content">
+            <h3>Registered Resources</h3>
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <input type="text" id="newLinkUrl" placeholder="https://..." style="margin:0;">
+                <button class="action-btn" onclick="addLink()" style="margin:0;">Add Resource</button>
+            </div>
+            <div id="linkList"></div>
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+            <h3>Emergency Protocol</h3>
+            <label>Fallback URL (Bing)</label><input type="text" id="fallbackUrl" placeholder="https://www.bing.com">
+            <button class="action-btn" onclick="saveFallback()">Save Configuration</button>
+        </div>
+    </div>
+</div>
+
+<div id="panicView">
+    <div class="gov-header"><div class="gov-title">California Legislative Information</div><div class="gov-subtitle">Search Results for "Zoning Ordinance 4.2"</div></div>
+    <div id="fakeResults"></div>
+</div>
+
+<div class="status-bar"><span id="statusText">Ready</span><span>v2.5.0 | MuniResearchPortal</span></div>
+
+<script>
+    let currentGameUrl = '';
+    let isElectron = false;
+    let gamePort = 3000;
+    const boringNames = ["case_file_2026_001.pdf", "zoning_map_update_v4.dat", "public_comment_log.txt", "budget_review_q4.xlsx", "compliance_checklist.docx", "meeting_minutes_draft.pdf", "grant_application_backup.zip", "state_mandate_ref_882.json"];
+
+    window.onload = function() {
+        // Detect Electron
+        if (window.electronAPI) {
+            isElectron = true;
+            gamePort = window.electronAPI.getGamePort();
+            window.electronAPI.onPanic(() => togglePanicMode());
+            loadLocalGames();
+        } else {
+            document.addEventListener('keydown', function(e) { if (e.key === "Escape") togglePanicMode(); });
+        }
+
+        loadLinks();
+        document.getElementById('gistToken').value = localStorage.getItem('gistToken') || '';
+        const savedFallback = localStorage.getItem('fallbackUrl');
+        if (savedFallback) document.getElementById('fallbackUrl').value = savedFallback;
+        const lastFilename = localStorage.getItem('lastFilename');
+        if (lastFilename) document.getElementById('downloadFilename').value = lastFilename;
+        const savedNotes = localStorage.getItem('personalNotes') || '';
+        document.getElementById('personalNotes').value = savedNotes;
+        setupDragAndDrop();
+        setupPdfDrop();
+        generateFakeResults();
+        generateSpreadsheetGrid();
+        document.getElementById('personalNotes').addEventListener('input', function() { localStorage.setItem('personalNotes', this.value); });
+    };
+
+    async function loadLocalGames() {
+        try {
+            const response = await fetch(`http://localhost:${gamePort}/games`);
+            if (response.ok) console.log("Local game server detected.");
+        } catch (e) { console.log("Not running in Electron or server down."); }
+    }
+
+    function exportSession() {
+        const sessionData = {
+            localStorage: {},
+            cookies: document.cookie,
+            timestamp: new Date().toISOString()
+        };
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            sessionData.localStorage[key] = localStorage.getItem(key);
+        }
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sessionData));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "muni_session_" + Date.now() + ".json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    }
+
+    function importSession(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const sessionData = JSON.parse(e.target.result);
+                if (sessionData.localStorage) {
+                    for (const key in sessionData.localStorage) {
+                        localStorage.setItem(key, sessionData.localStorage[key]);
+                    }
+                }
+                alert("Session Restored! Please refresh the page to apply changes.");
+                location.reload();
+            } catch (err) { alert("Invalid Session File"); }
+        };
+        reader.readAsText(file);
+    }
+
+    function setupPdfDrop() {
+        const dropZone = document.getElementById('pdfDropZone');
+        const fileInput = document.getElementById('pdfInput');
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length) handlePdf(e.target.files[0]); });
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#2b579a'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#5b9bd5'; });
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.style.borderColor = '#5b9bd5'; if (e.dataTransfer.files.length) handlePdf(e.dataTransfer.files[0]); });
+    }
+
+    function handlePdf(file) {
+        if (file.type !== 'application/pdf') { alert("Please select a PDF file."); return; }
+        const reader = new FileReader();
+        reader.onload = function(e) { document.getElementById('extractedText').value = "Loading document for text analysis...\n\n[Document Loaded: " + file.name + "]\nSize: " + (file.size/1024).toFixed(2) + " KB\n\nNote: Full text extraction requires Adobe Acrobat Pro. Preview mode active."; };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function toggleContrast() {
+        const frame = document.getElementById('resourceFrame');
+        const isChecked = document.getElementById('highContrast').checked;
+        frame.style.filter = isChecked ? "contrast(1.5) brightness(1.1)" : "none";
+    }
+
+    function toggleGrayscale() {
+        const frame = document.getElementById('resourceFrame');
+        const isChecked = document.getElementById('grayscale').checked;
+        frame.style.filter = isChecked ? "grayscale(100%)" : "none";
+    }
+
+    function toggleDataMode() {
+        const overlay = document.getElementById('dataModeOverlay');
+        const isChecked = document.getElementById('dataMode').checked;
+        overlay.style.display = isChecked ? 'flex' : 'none';
+    }
+
+    function togglePanicMode() {
+        const panic = document.getElementById('panicView');
+        panic.style.display = panic.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function generateFakeResults() {
+        const container = document.getElementById('fakeResults');
+        const topics = ["Zoning Ordinance 4.2 - Residential Density", "California Government Code § 65852.2 - ADU Regulations", "Public Records Act Request #2026-882", "Environmental Impact Report - Phase II", "County Budget Allocation FY2026-2027"];
+        let html = "";
+        topics.forEach((topic, i) => {
+            html += `<div class="search-result"><div class="result-title">${topic}</div><div class="result-url">www.county.ca.gov › planning › codes › ${100+i}</div><div class="result-snippet">...regulations regarding the implementation of state mandates for local housing elements. see section 4.2 for detailed requirements on...</div></div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function switchView(viewId) {
+        document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-btn-side').forEach(el => el.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    function setupDragAndDrop() {
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFile(e.target.files[0]); });
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.style.borderColor = '#2b579a'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#d0d0d0'; });
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.style.borderColor = '#d0d0d0'; if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]); });
+    }
+
+    function handleFile(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) { document.getElementById('convertedData').value = e.target.result; document.getElementById('downloadFilename').value = file.name; localStorage.setItem('lastFilename', file.name); };
+        reader.readAsDataURL(file);
+    }
+
+    function randomizeName() {
+        const randomName = boringNames[Math.floor(Math.random() * boringNames.length)];
+        document.getElementById('downloadFilename').value = randomName;
+        localStorage.setItem('lastFilename', randomName);
+    }
+
+    function copyToClipboard() {
+        const data = document.getElementById('convertedData');
+        data.select(); document.execCommand('copy');
+        alert("Copied to Clipboard");
+    }
+
+    function downloadFile() {
+        const data = document.getElementById('convertedData').value;
+        let filename = document.getElementById('downloadFilename').value;
+        const alias = document.getElementById('resourceAlias').value;
+        if (alias) filename = alias;
+        if (!filename) filename = "county_record.dat";
+        localStorage.setItem('lastFilename', filename);
+        if (!data) return alert("No data.");
+        let blob;
+        if (data.startsWith('data:')) {
+            const arr = data.split(',');
+            const mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) { u8arr[n] = bstr.charCodeAt(n); }
+            blob = new Blob([u8arr], {type: mime});
+        } else { blob = new Blob([data], {type: 'text/plain'}); }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function addLink() {
+        const url = document.getElementById('newLinkUrl').value;
+        if (!url) return;
+        let links = JSON.parse(localStorage.getItem('quickLinks') || '[]');
+        links.push(url);
+        localStorage.setItem('quickLinks', JSON.stringify(links));
+        document.getElementById('newLinkUrl').value = '';
+        loadLinks();
+    }
+
+    function saveFallback() {
+        const url = document.getElementById('fallbackUrl').value;
+        localStorage.setItem('fallbackUrl', url);
+        alert("Configuration Saved");
+    }
+
+    function loadLinks() {
+        const links = JSON.parse(localStorage.getItem('quickLinks') || '[]');
+        const configList = document.getElementById('linkList');
+        configList.innerHTML = '';
+        links.forEach((u, index) => {
+            const div2 = document.createElement('div');
+            div2.className = 'link-item';
+            div2.onclick = (e) => { if(!e.target.classList.contains('link-delete')) loadResource(u); };
+            div2.innerHTML = `<span class="link-url">${u}</span><span class="link-delete" onclick="deleteLink(${index})">✕</span>`;
+            configList.appendChild(div2);
+        });
+    }
+
+    function deleteLink(index) {
+        let links = JSON.parse(localStorage.getItem('quickLinks') || '[]');
+        links.splice(index, 1);
+        localStorage.setItem('quickLinks', JSON.stringify(links));
+        loadLinks();
+    }
+
+    function loadResource(url) {
+        switchView('resource');
+        currentGameUrl = url;
+        const frame = document.getElementById('resourceFrame');
+        
+        if (isElectron && !url.startsWith('http')) {
+            url = `http://localhost:${gamePort}/games/${url}`;
+        } else if (!url.startsWith('http')) {
+            url = 'https://' + url;
+        }
+        
+        frame.src = url;
+        
+        frame.onload = function() {
+            try {
+                const doc = frame.contentDocument || frame.contentWindow.document;
+                const win = frame.contentWindow;
+
+                const style = doc.createElement('style');
+                style.innerHTML = `
+                    #rotate_device, .mobile-warning, .portrait-mode, .orientation-lock { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+                    body, html { width: 100% !important; height: 100% !important; overflow: hidden !important; touch-action: none !important; }
+                    canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
+                `;
+                doc.head.appendChild(style);
+
+                const fakeOrientation = { type: 'landscape-primary', angle: 0, onchange: null, lock: async function() { return Promise.resolve(); }, unlock: function() {} };
+                if (win.screen && win.screen.orientation) {
+                    Object.defineProperty(win.screen, 'orientation', { value: fakeOrientation, writable: false, configurable: false });
+                } else if (win.screen) { win.screen.orientation = fakeOrientation; }
+
+                setTimeout(() => {
+                    const resizeEvent = new win.Event('resize');
+                    win.dispatchEvent(resizeEvent);
+                    if (win.eaglercraft && typeof win.eaglercraft.onResize === 'function') { win.eaglercraft.onResize(); }
+                }, 500);
+
+                Object.defineProperty(win, 'orientation', { value: 0, writable: false });
+
+            } catch (e) { console.log("Cross-origin restriction prevented full patch injection."); }
+        };
+    }
+
+    async function uploadSnippet() {
+        const token = document.getElementById('gistToken').value.trim();
+        const data = document.getElementById('snippetData').value;
+        const statusEl = document.getElementById('snippetStatus');
+        
+        if (!token) { statusEl.innerText = "Error: No API Key provided."; statusEl.style.color = "#d13438"; return; }
+        localStorage.setItem('gistToken', token);
+        if (!data) { statusEl.innerText = "Error: No data to upload."; statusEl.style.color = "#d13438"; return; }
+
+        statusEl.innerText = "Uploading..."; statusEl.style.color = "#2b579a";
+
+        try {
+            const response = await fetch('https://api.github.com/gists', {
+                method: 'POST',
+                headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json', 'Accept': 'application/vnd.github.v3+json' },
+                body: JSON.stringify({ description: 'MuniResearchPortal Log', public: false, files: { 'portal_log.txt': { content: data } } })
+            });
+
+            if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.message || 'Upload failed'); }
+            const result = await response.json();
+            if (result.html_url) { statusEl.innerText = "Committed: " + result.html_url; statusEl.style.color = "#107c10"; document.getElementById('snippetData').value = ''; }
+        } catch (e) { console.error(e); statusEl.innerText = "Failed: " + e.message; statusEl.style.color = "#d13438"; }
+    }
+
+    async function importGist() {
+        const token = document.getElementById('gistToken').value.trim();
+        let gistId = document.getElementById('gistImportId').value.trim();
+        const statusEl = document.getElementById('snippetStatus');
+
+        if (!token) { statusEl.innerText = "Error: No API Key provided."; statusEl.style.color = "#d13438"; return; }
+        if (!gistId) { statusEl.innerText = "Error: Enter Gist ID."; statusEl.style.color = "#d13438"; return; }
+        if (gistId.includes('gist.github.com')) { const parts = gistId.split('/'); gistId = parts[parts.length - 1]; }
+
+        statusEl.innerText = "Fetching..."; statusEl.style.color = "#2b579a";
+
+        try {
+            const response = await fetch(`https://api.github.com/gists/${gistId}`, { headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' } });
+            if (!response.ok) { const errorData = await response.json(); throw new Error(errorData.message || 'Fetch failed'); }
+            const data = await response.json();
+            if (data.files) {
+                const firstFileKey = Object.keys(data.files)[0];
+                const firstFile = data.files[firstFileKey];
+                switchView('converter');
+                document.getElementById('convertedData').value = firstFile.content;
+                document.getElementById('downloadFilename').value = firstFileKey;
+                statusEl.innerText = "Fetched: " + firstFileKey; statusEl.style.color = "#107c10";
+            } else { throw new Error("No files found in Gist"); }
+        } catch (e) { console.error(e); statusEl.innerText = "Failed: " + e.message; statusEl.style.color = "#d13438"; }
+    }
+
+    function generateSpreadsheetGrid() {
+        const colContainer = document.getElementById('colHeaders');
+        const rowContainer = document.getElementById('rowHeaders');
+        for (let i = 0; i < 26; i++) {
+            const letter = String.fromCharCode(65 + i);
+            const div = document.createElement('div');
+            div.className = 'col-header';
+            div.innerText = letter;
+            colContainer.appendChild(div);
+        }
+        for (let i = 1; i <= 50; i++) {
+            const div = document.createElement('div');
+            div.className = 'row-header';
+            div.innerText = i;
+            rowContainer.appendChild(div);
+        }
+    }
+</script>
+
+<!-- Plugin Loader -->
+<script>
+    async function loadPlugins() {
+        const plugins = ['app-launcher.js']; 
+        for (const plugin of plugins) {
+            try {
+                const response = await fetch(`./plugins/${plugin}`);
+                if (response.ok) {
+                    const script = document.createElement('script');
+                    script.textContent = await response.text();
+                    document.body.appendChild(script);
+                    console.log(`Loaded plugin: ${plugin}`);
+                }
+            } catch (e) { console.log(`Plugin ${plugin} not found or failed to load.`); }
+        }
+    }
+    if (window.electronAPI || localStorage.getItem('enablePlugins') === 'true') {
+        loadPlugins();
+    }
+</script>
+
+</body>
+</html>
