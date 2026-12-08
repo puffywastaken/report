@@ -11,6 +11,19 @@ else
     BUILD_WIN=true
 fi
 
+# Electron Forge 8 requires Node >= 22.13
+REQUIRED_NODE_MAJOR=22
+CURRENT_NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+if [ "$CURRENT_NODE_MAJOR" -lt "$REQUIRED_NODE_MAJOR" ]; then
+    echo "❌ Node.js v$REQUIRED_NODE_MAJOR or newer is required (found v$(node --version 2>/dev/null || echo 'none'))."
+    echo "   Install with: brew install node@22   (or: nvm install 22 && nvm use 22)"
+    exit 1
+fi
+
+# Install / refresh dependencies (ensures makers match the Forge core version)
+echo "📦 Installing dependencies..."
+npm install --no-audit --no-fund || { echo "❌ npm install failed"; exit 1; }
+
 # Clean previous builds
 rm -rf builds/out
 
