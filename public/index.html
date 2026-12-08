@@ -517,15 +517,36 @@
         switchView('resource');
         currentGameUrl = url;
         const frame = document.getElementById('resourceFrame');
-        
+
         if (isElectron && !url.startsWith('http')) {
             url = `http://localhost:${gamePort}/games/${url}`;
         } else if (!url.startsWith('http')) {
             url = 'https://' + url;
         }
-        
+
+        // DESKTOP: run the game in its own top-level Electron window/tab instead of
+        // an iframe. Top-level documents can actually lock orientation, go fullscreen
+        // and report a real landscape viewport, so the "not in landscape mode" error
+        // never fires. The embedded frame stays parked on about:blank.
+        if (isElectron && window.electronAPI && window.electronAPI.openGameWindow) {
+            frame.src = 'about:blank';
+            Promise.resolve(window.electronAPI.openGameWindow(url)).then((ok) => {
+                if (ok) {
+                    document.getElementById('statusText').innerText = 'Launched in separate desktop window (landscape mode OK)';
+                } else {
+                    launchInIframe(frame, url);
+                }
+            }).catch(() => launchInIframe(frame, url));
+            return;
+        }
+
+        // Browser build: best-effort iframe patches below
+        launchInIframe(frame, url);
+    }
+
+    function launchInIframe(frame, url) {
         frame.src = url;
-        
+
         frame.onload = function() {
             try {
                 const doc = frame.contentDocument || frame.contentWindow.document;
@@ -533,24 +554,67 @@
 
                 const style = doc.createElement('style');
                 style.innerHTML = `
-                    #rotate_device, .mobile-warning, .portrait-mode, .orientation-lock { display: none !important; visibility: hidden !important; opacity: 0 !important; }
+                    #rotate_device, .mobile-warning, .portrait-mode, .orientation-lock,
+                    #orientationWarning, .landscape-warning, .rotate-message,
+                    [class*="rotate"], [id*="rotate"], [class*="orientation"], [id*="orientation"],
+                    [class*="landscape"], [id*="landscape"] { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
                     body, html { width: 100% !important; height: 100% !important; overflow: hidden !important; touch-action: none !important; }
                     canvas { width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
                 `;
                 doc.head.appendChild(style);
 
-                const fakeOrientation = { type: 'landscape-primary', angle: 0, onchange: null, lock: async function() { return Promise.resolve(); }, unlock: function() {} };
-                if (win.screen && win.screen.orientation) {
-                    Object.defineProperty(win.screen, 'orientation', { value: fakeOrientation, writable: false, configurable: false });
-                } else if (win.screen) { win.screen.orientation = fakeOrientation; }
+                const fakeOrientation = { type: 'landscape-primary', angle: 90, onchange: null,
+                    addEventListener: () => {}, removeEventListener: () => {},
+                    lock: async function() { return Promise.resolve(); }, unlock: function() {} };
+                try {
+                    Object.defineProperty(win.screen, 'orientation', { value: fakeOrientation, writable: false, configurable: true });
+                } catch (e) { /* already redefined */ }
+
+                // Report a landscape viewport even if the iframe itself is tall/narrow
+                try {
+                    const fakeW = Math.max(win.innerWidth, win.innerHeight);
+                    const fakeH = Math.min(win.innerWidth, win.innerHeight);
+                    Object.defineProperty(win, 'innerWidth', { get: () => fakeW, configurable: true });
+                    Object.defineProperty(win, 'innerHeight', { get: () => fakeH, configurable: true });
+                } catch (e) {}
+
+                // Lie to any orientation media queries: portrait -> false, landscape -> true
+                try {
+                    const origMatchMedia = win.matchMedia.bind(win);
+                    win.matchMedia = function(q) {
+                        if (/orientation\s*:\s*portrait/i.test(q)) {
+                            return { matches: false, media: q, addListener: () => {}, removeListener: () => {},
+                                     addEventListener: () => {}, removeEventListener: () => {}, onchange: null };
+                        }
+                        if (/orientation\s*:\s*landscape/i.test(q)) {
+                            return { matches: true, media: q, addListener: () => {}, removeListener: () => {},
+                                     addEventListener: () => {}, removeEventListener: () => {}, onchange: null };
+                        }
+                        return origMatchMedia(q);
+                    };
+                } catch (e) {}
+
+                try { Object.defineProperty(win, 'orientation', { value: 90, writable: false, configurable: true }); } catch (e) {}
+
+                // Rip out rotate-warning overlays injected after load
+                try {
+                    const mo = new win.MutationObserver((muts) => {
+                        for (const m of muts) {
+                            for (const n of m.addedNodes) {
+                                if (n.nodeType === 1 && /rotate|orientation|landscape|portrait/i.test((n.className || '') + ' ' + (n.id || ''))) {
+                                    n.remove();
+                                }
+                            }
+                        }
+                    });
+                    mo.observe(doc.body, { childList: true, subtree: true });
+                } catch (e) {}
 
                 setTimeout(() => {
                     const resizeEvent = new win.Event('resize');
                     win.dispatchEvent(resizeEvent);
                     if (win.eaglercraft && typeof win.eaglercraft.onResize === 'function') { win.eaglercraft.onResize(); }
                 }, 500);
-
-                Object.defineProperty(win, 'orientation', { value: 0, writable: false });
 
             } catch (e) { console.log("Cross-origin restriction prevented full patch injection."); }
         };
