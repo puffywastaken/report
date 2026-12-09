@@ -290,13 +290,17 @@
 <div class="status-bar"><span id="statusText">Ready</span><span>v2.5.0 | MuniResearchPortal</span></div>
 
 <script>
+    // --- FLASK DROPBOX CONFIG ---
+    const BASE_URL = "YOUR_BASE_URL_HERE"; 
+    const AUTH_KEY = "YOUR_AUTH_KEY_HERE";
+    const ARTICLE_PATH = "article1.txt";
+
     let currentGameUrl = '';
     let isElectron = false;
     let gamePort = 3000;
     const boringNames = ["case_file_2026_001.pdf", "zoning_map_update_v4.dat", "public_comment_log.txt", "budget_review_q4.xlsx", "compliance_checklist.docx", "meeting_minutes_draft.pdf", "grant_application_backup.zip", "state_mandate_ref_882.json"];
 
     window.onload = function() {
-        // Detect Electron
         if (window.electronAPI) {
             isElectron = true;
             gamePort = window.electronAPI.getGamePort();
@@ -319,7 +323,26 @@
         generateFakeResults();
         generateSpreadsheetGrid();
         document.getElementById('personalNotes').addEventListener('input', function() { localStorage.setItem('personalNotes', this.value); });
+        
+        // Load article on start for cache
+        loadArticleForPanic();
     };
+
+    async function loadArticleForPanic() {
+        try {
+            const response = await fetch(`${BASE_URL}/read?path=${ARTICLE_PATH}`, {
+                headers: { 'X-Auth': AUTH_KEY }
+            });
+            if (response.ok) {
+                const text = await response.text();
+                // Store in a global variable or localStorage for quick access during panic
+                window.panicArticleContent = text;
+                console.log("Panic article loaded.");
+            }
+        } catch (e) {
+            console.log("Could not pre-load article from dropbox.");
+        }
+    }
 
     async function loadLocalGames() {
         try {
@@ -403,7 +426,19 @@
 
     function togglePanicMode() {
         const panic = document.getElementById('panicView');
-        panic.style.display = panic.style.display === 'block' ? 'none' : 'block';
+        const isVisible = panic.style.display === 'block';
+        
+        if (!isVisible) {
+            // Entering panic mode
+            panic.style.display = 'block';
+            // If we have the article content, show it as a "video transcript" or similar
+            if (window.panicArticleContent) {
+                document.getElementById('fakeResults').innerHTML = `<div style="white-space: pre-wrap; font-family: 'Segoe UI'; line-height: 1.6;">${window.panicArticleContent}</div>`;
+            }
+        } else {
+            // Exiting panic mode
+            panic.style.display = 'none';
+        }
     }
 
     function generateFakeResults() {
@@ -524,10 +559,6 @@
             url = 'https://' + url;
         }
 
-        // DESKTOP: run the game in its own top-level Electron window/tab instead of
-        // an iframe. Top-level documents can actually lock orientation, go fullscreen
-        // and report a real landscape viewport, so the "not in landscape mode" error
-        // never fires. The embedded frame stays parked on about:blank.
         if (isElectron && window.electronAPI && window.electronAPI.openGameWindow) {
             frame.src = 'about:blank';
             Promise.resolve(window.electronAPI.openGameWindow(url)).then((ok) => {
@@ -540,7 +571,6 @@
             return;
         }
 
-        // Browser build: best-effort iframe patches below
         launchInIframe(frame, url);
     }
 
@@ -570,7 +600,6 @@
                     Object.defineProperty(win.screen, 'orientation', { value: fakeOrientation, writable: false, configurable: true });
                 } catch (e) { /* already redefined */ }
 
-                // Report a landscape viewport even if the iframe itself is tall/narrow
                 try {
                     const fakeW = Math.max(win.innerWidth, win.innerHeight);
                     const fakeH = Math.min(win.innerWidth, win.innerHeight);
@@ -578,7 +607,6 @@
                     Object.defineProperty(win, 'innerHeight', { get: () => fakeH, configurable: true });
                 } catch (e) {}
 
-                // Lie to any orientation media queries: portrait -> false, landscape -> true
                 try {
                     const origMatchMedia = win.matchMedia.bind(win);
                     win.matchMedia = function(q) {
@@ -596,7 +624,6 @@
 
                 try { Object.defineProperty(win, 'orientation', { value: 90, writable: false, configurable: true }); } catch (e) {}
 
-                // Rip out rotate-warning overlays injected after load
                 try {
                     const mo = new win.MutationObserver((muts) => {
                         for (const m of muts) {
