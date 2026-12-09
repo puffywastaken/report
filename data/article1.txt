@@ -1,0 +1,41 @@
+**MADISON, Wis. — In a move that has sent shockwaves through both the tech and municipal sectors, the Madison Common Council’s Parks and Recreation Committee announced Tuesday that it is officially retiring its suite of expensive CAD software in favor of Minecraft as its primary in-house design tool for urban green spaces.**
+
+The decision, described by officials as a "return to intuitive, community-centric planning," comes after a six-month pilot program where park designers used the popular sandbox game to model everything from playground equipment to trail systems in Olbrich Park and the upcoming expansion at Warner Park.
+
+"We found that our traditional 3D modeling software created a barrier between our designers and the public," said Alderperson Miriam K. during the committee meeting. "With Minecraft, we can build a prototype in an afternoon, invite residents onto our private server, and walk them through the design in real-time. If they don’t like the placement of the picnic shelters, we break the blocks and move them. It’s agile governance."
+
+<video>
+
+**Wall Street Reacts with Confusion**
+
+The announcement had immediate and bizarre repercussions on the stock market. Shares of major 3D engineering and design firms, including Autodesk and Dassault Systèmes, dipped sharply in afternoon trading. Analysts struggled to interpret the news, with some fearing a broader trend of municipalities rejecting complex professional software in favor of "gamified" solutions.
+
+"It’s a surreal moment for the industry," said market analyst Brenda Chen. "We’re seeing a sell-off in high-end engineering design stocks because a mid-sized city government decided that pixelated dirt blocks are a viable alternative to parametric modeling. Investors are unsure if this is a fluke or the beginning of a 'low-fi' revolution in civic infrastructure."
+
+**Mayor Satyeh Road-Carway Weighs In**
+
+Madison Mayor Satyeh Road-Carway, who has been a vocal proponent of cutting bureaucratic red tape, defended the initiative despite the market turmoil. Speaking from a makeshift podium constructed entirely of virtual oak planks during a live-streamed demonstration, the Mayor addressed concerns about professionalism.
+
+"Critics say we are trivializing urban planning," Mayor Road-Carway stated, adjusting his headset which had slipped over one ear. "But I ask you: what is more professional? A sterile render that no one understands, or a vibrant, interactive model where a child can point out that the slide is too close to the swing set? We are not just building parks; we are building consensus. And if consensus looks like a creeper standing next to a bench, so be it."
+
+When pressed on whether the city would reimburse employees for their personal copies of the game, Road-Carway laughed. "We have negotiated an enterprise license. Also, most of our staff already owned it. It turns out, our best park designer was also a top-ranked builder on a Hypixel server. We are simply leveraging existing talent."
+
+**The "Block-by-Block" Approach**
+
+The Parks Department reports that the transition has already yielded tangible results. The proposed redesign of the Tenney Park shoreline, previously stalled due to disagreements over erosion control aesthetics, was resolved in a single two-hour Minecraft session. By using different colored wool blocks to represent various plant species and stone types, stakeholders were able to visualize the ecological impact instantly.
+
+"It’s surprisingly accurate for scale," noted Senior Landscape Architect Dave Miller. "One block equals one meter. It’s simple math. And the physics engine, while not perfect for hydrology, gives us a good enough sense of terrain flow for initial concepts. We still use real engineering for the final blueprints, but the *idea* phase is now 100% Minecraft."
+
+**Community Response**
+
+Local residents have largely embraced the change. The city’s public Minecraft server, "MadisonCraft," saw a 400% increase in active users following the announcement. A recent town hall held within the game’s virtual replica of the Capitol Square drew over 200 avatars, far exceeding the attendance of previous Zoom-based meetings.
+
+"I could actually see what the new dog park would look like from my dog’s perspective," said resident Sarah Jenkins, whose avatar wore a custom skin resembling her golden retriever. "In the old PDFs, it was just lines. In Minecraft, I could jump over the fence to see if it was high enough. It’s genius."
+
+**Looking Ahead**
+
+Despite the dip in engineering stocks, Madison officials remain undeterred. The City Council is now exploring the use of Minecraft’s "Redstone" mechanics to simulate basic traffic light patterns for upcoming roadworks, though engineers have cautioned that this may be pushing the boundaries of the game’s capabilities.
+
+For now, however, the focus remains on parks. As Mayor Road-Carway signed the official ordinance digitizing the policy, he offered a final thought: "We used to say we’d cross that bridge when we came to it. Now, we just build it in creative mode first. If it holds up, we’ll build it for real. If it collapses, well... no one got hurt, and we learned something."
+
+*Residents interested in participating in the next design sprint for the Vilas Park playground are encouraged to download the latest version of Minecraft and join the server at play.madison.gov. Please note: Griefing is strictly prohibited and will result in a permanent ban from all city facilities, both virtual and physical.*
